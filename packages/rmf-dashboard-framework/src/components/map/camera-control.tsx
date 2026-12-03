@@ -63,6 +63,9 @@ export const CameraControl: React.FC<CameraControlProps> = ({ zoom }) => {
        * with positive values indicating downward scroll (toward the user)
        * and negative values indicating upward scroll (away from the user).
        */
+      if (event.deltaY === 0) {
+        return;
+      }
       const zoomStep = DEFAULT_ZOOM_IN_CONSTANT * SENSITIVITY;
       const newZoom = event.deltaY > 0 ? camera.zoom / zoomStep : camera.zoom * zoomStep;
       AppEvents.zoom.next(newZoom);
