@@ -7,15 +7,27 @@ import { fromRmfCoords, fromRmfYaw } from '../utils/geometry';
 
 export function loadAffineImage(image: AffineImage): Promise<HTMLImageElement> {
   const imageElement = new Image();
-  const imageUrl = image.data;
-  imageElement.src = imageUrl;
 
-  return new Promise((res) => {
-    const listener = () => {
-      imageElement.removeEventListener('load', listener);
+  return new Promise((res, rej) => {
+    const cleanup = () => {
+      imageElement.removeEventListener('load', onLoad);
+      imageElement.removeEventListener('error', onError);
+    };
+    const onLoad = () => {
+      cleanup();
       res(imageElement);
     };
-    imageElement.addEventListener('load', listener);
+    const onError = () => {
+      cleanup();
+      rej(new Error(`Failed to load affine image: ${image.name || image.data}`));
+    };
+    imageElement.addEventListener('load', onLoad);
+    imageElement.addEventListener('error', onError);
+    imageElement.src = image.data;
+
+    if (imageElement.complete && imageElement.naturalWidth > 0) {
+      onLoad();
+    }
   });
 }
 
