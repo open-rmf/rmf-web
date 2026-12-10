@@ -31,6 +31,7 @@ describe('loadAffineImage', () => {
     globalThis.Image = class extends originalImage {
       constructor() {
         super();
+        // eslint-disable-next-line @typescript-eslint/no-this-alias
         createdImg = this;
       }
     } as typeof Image;
