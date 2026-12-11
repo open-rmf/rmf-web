@@ -34,8 +34,8 @@ function createMockImageClass(options: {
 
     constructor() {
       super();
-      const addSpy = vi.spyOn(this, 'addEventListener');
-      const removeSpy = vi.spyOn(this, 'removeEventListener');
+      const addSpy = vi.spyOn(this as EventTarget, 'addEventListener');
+      const removeSpy = vi.spyOn(this as EventTarget, 'removeEventListener');
       instances.push({ img: this, addSpy, removeSpy });
     }
 
