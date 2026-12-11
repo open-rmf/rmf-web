@@ -6,9 +6,13 @@ import { Box3, Euler, Vector3 } from 'three';
 import { fromRmfCoords, fromRmfYaw } from '../utils/geometry';
 
 export function loadAffineImage(image: AffineImage): Promise<HTMLImageElement> {
-  const imageElement = new Image();
-
   return new Promise((res, rej) => {
+    if (!image.data) {
+      rej(new Error(`Failed to load affine image: ${image.name || '<unnamed>'} (empty image data)`));
+      return;
+    }
+
+    const imageElement = new Image();
     const cleanup = () => {
       imageElement.removeEventListener('load', onLoad);
       imageElement.removeEventListener('error', onError);
@@ -19,7 +23,7 @@ export function loadAffineImage(image: AffineImage): Promise<HTMLImageElement> {
     };
     const onError = () => {
       cleanup();
-      rej(new Error(`Failed to load affine image: ${image.name || image.data}`));
+      rej(new Error(`Failed to load affine image: ${image.name || '<unnamed>'}`));
     };
     imageElement.addEventListener('load', onLoad);
     imageElement.addEventListener('error', onError);
