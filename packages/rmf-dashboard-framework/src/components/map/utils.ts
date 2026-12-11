@@ -6,16 +6,32 @@ import { Box3, Euler, Vector3 } from 'three';
 import { fromRmfCoords, fromRmfYaw } from '../utils/geometry';
 
 export function loadAffineImage(image: AffineImage): Promise<HTMLImageElement> {
-  const imageElement = new Image();
-  const imageUrl = image.data;
-  imageElement.src = imageUrl;
+  return new Promise((res, rej) => {
+    if (!image.data) {
+      rej(new Error(`Failed to load affine image: ${image.name || '<unnamed>'} (empty image data)`));
+      return;
+    }
 
-  return new Promise((res) => {
-    const listener = () => {
-      imageElement.removeEventListener('load', listener);
+    const imageElement = new Image();
+    const cleanup = () => {
+      imageElement.removeEventListener('load', onLoad);
+      imageElement.removeEventListener('error', onError);
+    };
+    const onLoad = () => {
+      cleanup();
       res(imageElement);
     };
-    imageElement.addEventListener('load', listener);
+    const onError = () => {
+      cleanup();
+      rej(new Error(`Failed to load affine image: ${image.name || '<unnamed>'}`));
+    };
+    imageElement.addEventListener('load', onLoad);
+    imageElement.addEventListener('error', onError);
+    imageElement.src = image.data;
+
+    if (imageElement.complete && imageElement.naturalWidth > 0) {
+      onLoad();
+    }
   });
 }
 
