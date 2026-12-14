@@ -12,10 +12,11 @@ export default class TrajectorySocketManager extends EventEmitter<Events> {
     webSocket: WebSocket,
     listener: (e: WebSocketEventMap[K]) => unknown,
   ): void {
-    webSocket.addEventListener(event, (e) => {
-      webSocket.removeEventListener(event, listener);
+    const wrapper = (e: WebSocketEventMap[K]) => {
+      webSocket.removeEventListener(event, wrapper);
       listener(e);
-    });
+    };
+    webSocket.addEventListener(event, wrapper);
   }
 
   /**
