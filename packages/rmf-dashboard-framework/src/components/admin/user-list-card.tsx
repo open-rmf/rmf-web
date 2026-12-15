@@ -80,6 +80,12 @@ export function UserListCard({
   }, []);
 
   React.useEffect(() => {
+    return () => {
+      clearTimeout(searchTimer.current);
+    };
+  }, []);
+
+  React.useEffect(() => {
     if (!searchUsers) return;
     let ignore = false;
 
