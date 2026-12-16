@@ -43,4 +43,18 @@ describe('UserListCard', () => {
     await waitFor(() => expect(searchUsers).toHaveBeenCalledTimes(2), { timeout: 1000 });
     expect((searchUsers.mock.calls[1] as any[])[0]).toBe('test');
   });
+
+  it('clears pending search timer on unmount', async () => {
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    const root = render(
+      <MemoryRouter>
+        <UserListCard searchUsers={() => []} />
+      </MemoryRouter>,
+    );
+    await userEvent.type(root.getByLabelText('Search Users'), 'a');
+    clearTimeoutSpy.mockClear();
+    root.unmount();
+    expect(clearTimeoutSpy).toHaveBeenCalledTimes(1);
+    clearTimeoutSpy.mockRestore();
+  });
 });
