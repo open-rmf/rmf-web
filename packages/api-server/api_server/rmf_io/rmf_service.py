@@ -16,7 +16,7 @@ from rmf_task_msgs.msg import ApiRequest, ApiResponse
 from api_server.fast_io import singleton_dep
 from api_server.ros import get_ros_node
 
-DEFAULT_TIMEOUT = 5
+DEFAULT_TIMEOUT_SECS: float = 5.0
 
 
 class RmfService(contextlib.AbstractContextManager):
@@ -51,7 +51,7 @@ class RmfService(contextlib.AbstractContextManager):
                 history=rclpy.qos.HistoryPolicy.KEEP_LAST,
                 reliability=rclpy.qos.ReliabilityPolicy.RELIABLE,
                 durability=rclpy.qos.DurabilityPolicy.TRANSIENT_LOCAL,
-                lifespan=rclpy.duration.Duration(seconds=DEFAULT_TIMEOUT),
+                lifespan=rclpy.duration.Duration(seconds=DEFAULT_TIMEOUT_SECS),
             ),
         )
         self._api_sub = self.ros_node.create_subscription(
@@ -74,7 +74,7 @@ class RmfService(contextlib.AbstractContextManager):
         self._api_sub.destroy()
         self._api_pub.destroy()
 
-    async def call(self, payload: str, timeout: float = DEFAULT_TIMEOUT) -> str:
+    async def call(self, payload: str, timeout: float = DEFAULT_TIMEOUT_SECS) -> str:
         req_id = str(uuid4())
         msg = ApiRequest(request_id=req_id, json_msg=payload)
         fut = Future()
