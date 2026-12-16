@@ -8,18 +8,33 @@ interface ShapeThreeRenderingProps {
   circleShape: boolean;
 }
 
-export const debounce = (callback: () => void, delay: number): (() => void) => {
+export interface DebouncedFunction {
+  (): void;
+  cancel: () => void;
+}
+
+export const debounce = (callback: () => void, delay: number): DebouncedFunction => {
   let timeoutId: number | null = null;
 
-  return () => {
-    if (timeoutId) {
+  const debounced = () => {
+    if (timeoutId !== null) {
       clearTimeout(timeoutId);
     }
 
     timeoutId = window.setTimeout(() => {
+      timeoutId = null;
       callback();
     }, delay);
   };
+
+  debounced.cancel = () => {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+  };
+
+  return debounced;
 };
 
 export const ShapeThreeRendering = ({
@@ -33,13 +48,28 @@ export const ShapeThreeRendering = ({
   const positionZ = HEIGHT / 2 + ELEVATION;
   const [isHovered, setIsHovered] = React.useState(false);
 
-  const debouncedHandlePointerOver = debounce(() => {
-    setIsHovered(true);
-  }, 300);
+  const debouncedHandlePointerOver = React.useMemo(
+    () =>
+      debounce(() => {
+        setIsHovered(true);
+      }, 300),
+    [],
+  );
 
-  const debouncedHandlePointerOut = debounce(() => {
-    setIsHovered(false);
-  }, 300);
+  const debouncedHandlePointerOut = React.useMemo(
+    () =>
+      debounce(() => {
+        setIsHovered(false);
+      }, 300),
+    [],
+  );
+
+  React.useEffect(() => {
+    return () => {
+      debouncedHandlePointerOver.cancel();
+      debouncedHandlePointerOut.cancel();
+    };
+  }, [debouncedHandlePointerOver, debouncedHandlePointerOut]);
 
   const scaleFactor = isHovered ? 2 : 1.0;
 
