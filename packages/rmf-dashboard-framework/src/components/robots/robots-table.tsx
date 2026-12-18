@@ -17,8 +17,11 @@ export const RobotsTable = () => {
   const [selectedRobot, setSelectedRobot] = React.useState<RobotTableData>();
 
   React.useEffect(() => {
+    let ignore = false;
+
     const refreshRobotTable = async () => {
       const fleets = (await rmfApi.fleetsApi.getFleetsFleetsGet()).data;
+      if (ignore) return;
       for (const fleet of fleets) {
         // fetch active tasks
         const taskIds = fleet.robots
@@ -41,6 +44,8 @@ export const RobotsTable = () => {
               )
             : {};
 
+        if (ignore) return;
+
         setRobots((prev) => {
           if (!fleet.name) {
             return prev;
@@ -50,7 +55,7 @@ export const RobotsTable = () => {
             [fleet.name]: fleet.robots
               ? Object.entries(fleet.robots).map<RobotTableData>(([name, robot]) => {
                   const estFinishTime = robot.task_id
-                    ? tasks[robot.task_id].unix_millis_finish_time
+                    ? tasks[robot.task_id]?.unix_millis_finish_time
                     : null;
                   return {
                     fleet: fleet.name || '',
@@ -84,6 +89,7 @@ export const RobotsTable = () => {
     // Set up regular interval to refresh table
     const refreshInterval = window.setInterval(refreshRobotTable, RefreshRobotTableInterval);
     return () => {
+      ignore = true;
       clearInterval(refreshInterval);
       sub.unsubscribe();
     };
