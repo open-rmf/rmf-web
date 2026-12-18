@@ -150,4 +150,28 @@ describe('Robot mutex groups table', () => {
     fireEvent.click(root.getByText('Confirm unlock'));
     expect(mockUnlock).toBeCalled();
   });
+
+  it('ignores async fleet response if unmounted before request resolves', async () => {
+    let resolveFleets!: (value: { data: unknown[] }) => void;
+    const pendingPromise = new Promise<{ data: unknown[] }>((res) => {
+      resolveFleets = res;
+    });
+    const rmfApi = new MockRmfApi();
+    rmfApi.fleetsApi.getFleetsFleetsGet = vi.fn().mockReturnValue(pendingPromise);
+
+    const Base = (props: React.PropsWithChildren<{}>) => (
+      <TestProviders>
+        <RmfApiProvider value={rmfApi}>{props.children}</RmfApiProvider>
+      </TestProviders>
+    );
+    const root = render(
+      <Base>
+        <RobotMutexGroupsTable />
+      </Base>,
+    );
+
+    root.unmount();
+    resolveFleets({ data: [] });
+    await pendingPromise;
+  });
 });
