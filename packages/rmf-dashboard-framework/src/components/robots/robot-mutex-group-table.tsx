@@ -39,8 +39,11 @@ export const RobotMutexGroupsTable = () => {
   };
 
   React.useEffect(() => {
+    let ignore = false;
+
     const refreshMutexGroupTable = async () => {
       const fleets = (await rmfApi.fleetsApi.getFleetsFleetsGet()).data;
+      if (ignore) return;
       const updatedMutexGroups: Record<string, MutexGroupData> = {};
       for (const fleet of fleets) {
         if (!fleet.name || !fleet.robots) {
@@ -104,6 +107,7 @@ export const RobotMutexGroupsTable = () => {
       RefreshMutexGroupTableInterval,
     );
     return () => {
+      ignore = true;
       clearInterval(refreshInterval);
     };
   }, [rmfApi]);
