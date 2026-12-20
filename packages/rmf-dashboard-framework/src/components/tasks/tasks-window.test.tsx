@@ -45,4 +45,25 @@ describe('Tasks window', () => {
     });
     expect(AppEvents.refreshTaskApp.next).toHaveBeenCalled();
   });
+
+  it('ignores rejected task query if unmounted before request settles', async () => {
+    let rejectQuery!: (reason?: unknown) => void;
+    const pendingQuery = new Promise((_, rej) => {
+      rejectQuery = rej;
+    });
+    const localRmfApi = new MockRmfApi();
+    localRmfApi.tasksApi.queryTaskStatesTasksGet = vi.fn().mockReturnValue(pendingQuery);
+
+    const root = render(
+      <TestProviders>
+        <RmfApiProvider value={localRmfApi}>
+          <TasksWindow />
+        </RmfApiProvider>
+      </TestProviders>,
+    );
+
+    root.unmount();
+    rejectQuery(new Error('network error'));
+    await pendingQuery.catch(() => {});
+  });
 });
