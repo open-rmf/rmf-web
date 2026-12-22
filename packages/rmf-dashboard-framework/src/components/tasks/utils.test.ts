@@ -10,6 +10,8 @@ import {
   dispatchTask,
   editScheduledTaskEvent,
   editScheduledTaskSchedule,
+  exportCsvFull,
+  exportCsvMinimal,
   parseTaskPriority,
   scheduleTask,
   toApiSchedule,
@@ -189,5 +191,15 @@ describe('parseTaskPriority', () => {
     expect(parseTaskPriority(undefined)).toBe(false);
     expect(parseTaskPriority({ type: 'binary', value: 0 })).toBe(false);
     expect(parseTaskPriority({ type: 'binary', value: 1 })).toBe(true);
+  });
+});
+
+describe('exportCsv', () => {
+  it('does not throw or trigger download when allTasks is empty', () => {
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL');
+    expect(() => exportCsvFull(new Date(), [])).not.toThrow();
+    expect(() => exportCsvMinimal(new Date(), [])).not.toThrow();
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
+    createObjectUrlSpy.mockRestore();
   });
 });
