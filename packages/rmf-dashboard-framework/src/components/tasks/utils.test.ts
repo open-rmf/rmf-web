@@ -1,7 +1,8 @@
 import { PostScheduledTaskRequest, TaskRequest } from 'api-client';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MockRmfApi } from '../../utils/test-utils.test';
+import { makeTaskState } from './make-tasks.test';
 import { Schedule } from './task-form';
 import { toISOStringWithTimezone } from './task-schedule-utils';
 import { makeTaskRequest } from './test-data.test';
@@ -195,11 +196,28 @@ describe('parseTaskPriority', () => {
 });
 
 describe('exportCsv', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('does not throw or trigger download when allTasks is empty', () => {
     const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL');
     expect(() => exportCsvFull(new Date(), [])).not.toThrow();
     expect(() => exportCsvMinimal(new Date(), [])).not.toThrow();
     expect(createObjectUrlSpy).not.toHaveBeenCalled();
-    createObjectUrlSpy.mockRestore();
+  });
+
+  it('triggers download when allTasks is non-empty', () => {
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock');
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const task = makeTaskState('task_1');
+    exportCsvFull(new Date(), [task]);
+    exportCsvMinimal(new Date(), [task]);
+
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(2);
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    revokeObjectUrlSpy.mockClear();
   });
 });
