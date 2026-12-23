@@ -175,6 +175,8 @@ export const TasksWindow = React.memo(
               : sortFields.model[0].field;
         }
 
+        let ignore = false;
+
         (async () => {
           let labelFilter: string | undefined = undefined;
           if (filterColumn && filterColumn.startsWith('label=')) {
@@ -198,6 +200,7 @@ export const TasksWindow = React.memo(
               undefined,
             );
             const results = resp.data as TaskState[];
+            if (ignore) return;
             const newTasks = results.slice(0, GET_LIMIT);
 
             setTasksState((old) => ({
@@ -210,12 +213,18 @@ export const TasksWindow = React.memo(
                   : tasksState.page * GET_LIMIT - 9,
             }));
           } catch (e) {
-            appController.showAlert(
-              'error',
-              `Failed to query task states: ${(e as Error).message}`,
-            );
+            if (!ignore) {
+              appController.showAlert(
+                'error',
+                `Failed to query task states: ${(e as Error).message}`,
+              );
+            }
           }
         })();
+
+        return () => {
+          ignore = true;
+        };
       }, [
         appController,
         rmfApi,

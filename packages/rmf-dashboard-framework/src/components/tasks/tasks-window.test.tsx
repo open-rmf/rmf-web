@@ -2,8 +2,13 @@ import { fireEvent, screen } from '@testing-library/react';
 import React, { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RmfApiProvider } from '../../hooks';
-import { MockRmfApi, render, TestProviders } from '../../utils/test-utils.test';
+import { AppControllerProvider, RmfApiProvider } from '../../hooks';
+import {
+  makeMockAppController,
+  MockRmfApi,
+  render,
+  TestProviders,
+} from '../../utils/test-utils.test';
 import { AppEvents } from '../app-events';
 import { TasksWindow } from './tasks-window';
 
@@ -14,6 +19,16 @@ vi.mock('../app-events', () => ({
       next: vi.fn(),
     },
   },
+}));
+
+vi.mock('./task-table-datagrid', () => ({
+  TaskDataGridTable: ({ tasks }: { tasks: { data: Array<{ booking: { id: string } }> } }) => (
+    <div data-testid="mock-task-table">
+      {tasks.data.map((t) => (
+        <span key={t.booking.id}>{t.booking.id}</span>
+      ))}
+    </div>
+  ),
 }));
 
 describe('Tasks window', () => {
@@ -44,5 +59,33 @@ describe('Tasks window', () => {
       fireEvent.click(refreshButton);
     });
     expect(AppEvents.refreshTaskApp.next).toHaveBeenCalled();
+  });
+
+  it('ignores rejected task query if unmounted before request settles', async () => {
+    let rejectQuery!: (reason?: unknown) => void;
+    const pendingQuery = new Promise((_, rej) => {
+      rejectQuery = rej;
+    });
+    const localRmfApi = new MockRmfApi();
+    localRmfApi.tasksApi.queryTaskStatesTasksGet = vi.fn().mockReturnValue(pendingQuery);
+    const controller = makeMockAppController();
+    controller.showAlert = vi.fn();
+
+    const root = render(
+      <TestProviders>
+        <AppControllerProvider value={controller}>
+          <RmfApiProvider value={localRmfApi}>
+            <TasksWindow />
+          </RmfApiProvider>
+        </AppControllerProvider>
+      </TestProviders>,
+    );
+
+    root.unmount();
+    await act(async () => {
+      rejectQuery(new Error('network error'));
+      await pendingQuery.catch(() => {});
+    });
+    expect(controller.showAlert).not.toHaveBeenCalled();
   });
 });
