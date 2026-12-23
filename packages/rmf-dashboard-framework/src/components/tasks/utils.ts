@@ -14,6 +14,9 @@ import { Schedule } from './task-form';
 import { toISOStringWithTimezone } from './task-schedule-utils';
 
 export function exportCsvFull(timestamp: Date, allTasks: TaskState[]) {
+  if (allTasks.length === 0) {
+    return;
+  }
   const columnSeparator = ';';
   const rowSeparator = '\n';
   let csvContent = `sep=${columnSeparator}` + rowSeparator;
@@ -44,6 +47,9 @@ export function exportCsvFull(timestamp: Date, allTasks: TaskState[]) {
 }
 
 export function exportCsvMinimal(timestamp: Date, allTasks: TaskState[]) {
+  if (allTasks.length === 0) {
+    return;
+  }
   const columnSeparator = ';';
   const rowSeparator = '\n';
   let csvContent = `sep=${columnSeparator}` + rowSeparator;
