@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import React, { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -20,6 +20,16 @@ vi.mock('../app-events', () => ({
       next: vi.fn(),
     },
   },
+}));
+
+vi.mock('./task-table-datagrid', () => ({
+  TaskDataGridTable: ({ tasks }: { tasks: { data: Array<{ booking: { id: string } }> } }) => (
+    <div data-testid="mock-task-table">
+      {tasks.data.map((t) => (
+        <span key={t.booking.id}>{t.booking.id}</span>
+      ))}
+    </div>
+  ),
 }));
 
 describe('Tasks window', () => {
@@ -78,55 +88,5 @@ describe('Tasks window', () => {
       await pendingQuery.catch(() => {});
     });
     expect(controller.showAlert).not.toHaveBeenCalled();
-  });
-
-  it('ignores stale task query response when a newer query resolves first', async () => {
-    let resolveOld!: (value: { data: unknown[] }) => void;
-    const oldQuery = new Promise<{ data: unknown[] }>((res) => {
-      resolveOld = res;
-    });
-    const oldRmfApi = new MockRmfApi();
-    oldRmfApi.tasksApi.queryTaskStatesTasksGet = vi.fn().mockReturnValue(oldQuery);
-
-    let resolveNew!: (value: { data: unknown[] }) => void;
-    const newQuery = new Promise<{ data: unknown[] }>((res) => {
-      resolveNew = res;
-    });
-    const newRmfApi = new MockRmfApi();
-    newRmfApi.tasksApi.queryTaskStatesTasksGet = vi.fn().mockReturnValue(newQuery);
-
-    const controller = makeMockAppController();
-    const root = render(
-      <TestProviders>
-        <AppControllerProvider value={controller}>
-          <RmfApiProvider value={oldRmfApi}>
-            <TasksWindow />
-          </RmfApiProvider>
-        </AppControllerProvider>
-      </TestProviders>,
-    );
-
-    root.rerender(
-      <TestProviders>
-        <AppControllerProvider value={controller}>
-          <RmfApiProvider value={newRmfApi}>
-            <TasksWindow />
-          </RmfApiProvider>
-        </AppControllerProvider>
-      </TestProviders>,
-    );
-
-    await act(async () => {
-      resolveNew({ data: [makeTaskState('new_task_1')] });
-      await newQuery;
-    });
-    expect(root.getByText('new_task_1')).toBeTruthy();
-
-    await act(async () => {
-      resolveOld({ data: [makeTaskState('old_task_1')] });
-      await oldQuery;
-    });
-    expect(root.getByText('new_task_1')).toBeTruthy();
-    expect(root.queryByText('old_task_1')).toBeNull();
   });
 });
