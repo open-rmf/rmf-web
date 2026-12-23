@@ -170,8 +170,17 @@ describe('Robot mutex groups table', () => {
       </Base>,
     );
 
+    const nameSpy = vi.fn(() => 'fleet_1');
+    const fleet = {
+      get name() {
+        return nameSpy();
+      },
+      robots: {},
+    };
+
     root.unmount();
-    resolveFleets({ data: [] });
+    resolveFleets({ data: [fleet] });
     await pendingPromise;
+    expect(nameSpy).not.toHaveBeenCalled();
   });
 });
