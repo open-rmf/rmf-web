@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import React, { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +10,6 @@ import {
   TestProviders,
 } from '../../utils/test-utils.test';
 import { AppEvents } from '../app-events';
-import { makeTaskState } from './make-tasks.test';
 import { TasksWindow } from './tasks-window';
 
 vi.mock('../app-events', () => ({
