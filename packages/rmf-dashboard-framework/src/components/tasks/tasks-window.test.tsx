@@ -2,9 +2,15 @@ import { fireEvent, screen } from '@testing-library/react';
 import React, { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RmfApiProvider } from '../../hooks';
-import { MockRmfApi, render, TestProviders } from '../../utils/test-utils.test';
+import { AppControllerProvider, RmfApiProvider } from '../../hooks';
+import {
+  makeMockAppController,
+  MockRmfApi,
+  render,
+  TestProviders,
+} from '../../utils/test-utils.test';
 import { AppEvents } from '../app-events';
+import { makeTaskState } from './make-tasks.test';
 import { TasksWindow } from './tasks-window';
 
 vi.mock('../app-events', () => ({
@@ -53,17 +59,74 @@ describe('Tasks window', () => {
     });
     const localRmfApi = new MockRmfApi();
     localRmfApi.tasksApi.queryTaskStatesTasksGet = vi.fn().mockReturnValue(pendingQuery);
+    const controller = makeMockAppController();
+    controller.showAlert = vi.fn();
 
     const root = render(
       <TestProviders>
-        <RmfApiProvider value={localRmfApi}>
-          <TasksWindow />
-        </RmfApiProvider>
+        <AppControllerProvider value={controller}>
+          <RmfApiProvider value={localRmfApi}>
+            <TasksWindow />
+          </RmfApiProvider>
+        </AppControllerProvider>
       </TestProviders>,
     );
 
     root.unmount();
-    rejectQuery(new Error('network error'));
-    await pendingQuery.catch(() => {});
+    await act(async () => {
+      rejectQuery(new Error('network error'));
+      await pendingQuery.catch(() => {});
+    });
+    expect(controller.showAlert).not.toHaveBeenCalled();
+  });
+
+  it('ignores stale task query response when a newer query resolves first', async () => {
+    let resolveOld!: (value: { data: unknown[] }) => void;
+    const oldQuery = new Promise<{ data: unknown[] }>((res) => {
+      resolveOld = res;
+    });
+    const oldRmfApi = new MockRmfApi();
+    oldRmfApi.tasksApi.queryTaskStatesTasksGet = vi.fn().mockReturnValue(oldQuery);
+
+    let resolveNew!: (value: { data: unknown[] }) => void;
+    const newQuery = new Promise<{ data: unknown[] }>((res) => {
+      resolveNew = res;
+    });
+    const newRmfApi = new MockRmfApi();
+    newRmfApi.tasksApi.queryTaskStatesTasksGet = vi.fn().mockReturnValue(newQuery);
+
+    const controller = makeMockAppController();
+    const root = render(
+      <TestProviders>
+        <AppControllerProvider value={controller}>
+          <RmfApiProvider value={oldRmfApi}>
+            <TasksWindow />
+          </RmfApiProvider>
+        </AppControllerProvider>
+      </TestProviders>,
+    );
+
+    root.rerender(
+      <TestProviders>
+        <AppControllerProvider value={controller}>
+          <RmfApiProvider value={newRmfApi}>
+            <TasksWindow />
+          </RmfApiProvider>
+        </AppControllerProvider>
+      </TestProviders>,
+    );
+
+    await act(async () => {
+      resolveNew({ data: [makeTaskState('new_task_1')] });
+      await newQuery;
+    });
+    expect(root.getByText('new_task_1')).toBeTruthy();
+
+    await act(async () => {
+      resolveOld({ data: [makeTaskState('old_task_1')] });
+      await oldQuery;
+    });
+    expect(root.getByText('new_task_1')).toBeTruthy();
+    expect(root.queryByText('old_task_1')).toBeNull();
   });
 });
