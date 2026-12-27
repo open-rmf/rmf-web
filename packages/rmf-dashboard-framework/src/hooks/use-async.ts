@@ -49,12 +49,12 @@ export const ComponentUnmountedError = 'ComponentUnmountedError';
 export function useAsync(throwOnUnmounted = false): SafeAsync {
   const mountedRef = React.useRef(true);
 
-  React.useEffect(
-    () => () => {
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
       mountedRef.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   return React.useCallback(
     (maybePromise) => {
@@ -68,13 +68,21 @@ export function useAsync(throwOnUnmounted = false): SafeAsync {
               if (throwOnUnmounted) {
                 const error = new Error('component is unmounted or promise was cancelled');
                 error.name = ComponentUnmountedError;
-                throw error;
+                rej(error);
               }
             } else {
               res(result);
             }
           })
-          .catch(rej);
+          .catch((err) => {
+            if (!mountedRef.current) {
+              if (throwOnUnmounted) {
+                rej(err);
+              }
+            } else {
+              rej(err);
+            }
+          });
       });
     },
     [throwOnUnmounted],
