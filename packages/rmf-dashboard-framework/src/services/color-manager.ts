@@ -19,6 +19,7 @@ function _hash(s: string): number {
 
 export class ColorManager {
   readonly conflictHighlight = '#f44336';
+  private _pendingColorRequests: Record<string, Promise<string>> = {};
 
   async robotPrimaryColor(
     fleet: string,
@@ -34,7 +35,13 @@ export class ColorManager {
     if (!image) {
       this._robotColorCache[key] = this._robotColorFromId(fleet, name, model);
       return this._robotColorCache[key];
-    } else {
+    }
+
+    if (key in this._pendingColorRequests) {
+      return this._pendingColorRequests[key];
+    }
+
+    const request = (async () => {
       try {
         const palette = await Vibrant.from(image).getPalette();
         const rgb = palette.Vibrant?.rgb;
@@ -48,8 +55,15 @@ export class ColorManager {
           `unable to get color from image, falling back to color from id (${(e as Error).message})`,
         );
       }
-      return this.robotPrimaryColor(fleet, name, model);
-    }
+      const fallbackColor = this._robotColorFromId(fleet, name, model);
+      this._robotColorCache[key] = fallbackColor;
+      return fallbackColor;
+    })().finally(() => {
+      delete this._pendingColorRequests[key];
+    });
+
+    this._pendingColorRequests[key] = request;
+    return request;
   }
 
   // Gets a light color different than red
