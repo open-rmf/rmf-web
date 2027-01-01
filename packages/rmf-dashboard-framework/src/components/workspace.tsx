@@ -205,7 +205,19 @@ export const LocallyPersistentWorkspace = ({
     if (!json) {
       return defaultWindows;
     }
-    const saved: SavedWorkspaceLayout[] = JSON.parse(json);
+    let saved: SavedWorkspaceLayout[];
+    try {
+      const parsed = JSON.parse(json);
+      if (!Array.isArray(parsed)) {
+        return defaultWindows;
+      }
+      saved = parsed;
+    } catch (e) {
+      console.warn(
+        `Failed to parse saved workspace layout, using defaults: ${(e as Error).message}`,
+      );
+      return defaultWindows;
+    }
     const loadedLayout: InitialWindow[] = [];
     for (const s of saved) {
       const microApp = appRegistry.find((app) => app.appId === s.appId);
