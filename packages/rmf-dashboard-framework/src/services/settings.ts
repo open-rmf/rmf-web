@@ -14,7 +14,12 @@ export function loadSettings(): Settings {
   if (!settingsStr) {
     return defaultSettings;
   }
-  return JSON.parse(settingsStr);
+  try {
+    return JSON.parse(settingsStr);
+  } catch (e) {
+    console.warn(`Failed to parse saved settings, using defaults: ${(e as Error).message}`);
+    return defaultSettings;
+  }
 }
 
 const defaultSettings: Settings = {
