@@ -88,22 +88,36 @@ export class DefaultTrajectoryManager extends TrajectorySocketManager {
     if (authenticator) this._authenticator = authenticator;
   }
 
+  private _parseResponse(data: string): Response | null {
+    try {
+      return JSON.parse(data) as Response;
+    } catch {
+      console.error('Failed to parse trajectory server response:', data);
+      return null;
+    }
+  }
+
   async latestTrajectory(request: TrajectoryRequest): Promise<TrajectoryResponse> {
     await this._authenticator?.refreshToken();
     const event = await this.send(JSON.stringify(request), this._webSocket);
-    const resp = JSON.parse(event.data);
-    const validResp = this._checkResponse(request, resp);
-    if (resp.values === null || !validResp) {
-      resp.values = [];
-      resp.conflicts = [];
+    const resp = this._parseResponse(event.data);
+    const validResp = resp !== null && this._checkResponse(request, resp);
+    if (!validResp || resp.values === null) {
+      return {
+        ...(resp ?? { response: 'trajectory', error: 'Invalid JSON response' }),
+        values: [],
+        conflicts: [],
+      } as TrajectoryResponse;
     }
     return resp as TrajectoryResponse;
   }
 
   async serverTime(request: TimeRequest): Promise<TimeResponse> {
     const event = await this.send(JSON.stringify(request), this._webSocket);
-    const resp = JSON.parse(event.data);
-    this._checkResponse(request, resp);
+    const resp = this._parseResponse(event.data);
+    if (resp === null || !this._checkResponse(request, resp)) {
+      throw new Error('Invalid serverTime response');
+    }
     return resp as TimeResponse;
   }
 
